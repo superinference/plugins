@@ -1,0 +1,5 @@
+# Install-state markers AMI writes when a plugin is installed from a local path
+# (e.g. while testing one of these examples with `/plugin install <this-repo>/...`).
+.source
+.meta.json
+.lock.json

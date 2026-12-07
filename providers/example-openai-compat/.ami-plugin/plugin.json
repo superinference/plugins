@@ -1,0 +1,25 @@
+{
+  "name": "example-openai-compat",
+  "version": "1.0.0",
+  "description": "Template: a user-authored provider for any OpenAI-chat-compatible API-key vendor. Copy this directory, rename the id/label, point settings.baseUrl at your vendor, and /plugin install it.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "example-openai-compat",
+        "label": "Example (OpenAI-compatible)",
+        "transport": "openai-chat",
+        "auth": "apikey",
+        "settings": {
+          "baseUrl": "https://api.example.com/v1",
+          "defaultModel": "example-model-1"
+        },
+        "models": [
+          { "id": "example-model-1", "label": "Example Model 1" },
+          { "id": "example-model-2", "label": "Example Model 2" }
+        ],
+        "quota": { "parser": "generic" }
+      }
+    ]
+  }
+}
