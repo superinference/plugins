@@ -54,9 +54,9 @@ function resolveAmi() {
 }
 const AMI = resolveAmi();
 
-function runAmi(args, env, timeoutMs = 60000) {
+function runAmi(args, env, timeoutMs = 60000, cwd = REPO_ROOT) {
   return new Promise((resolve) => {
-    const child = spawn(AMI[0], [...AMI.slice(1), ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(AMI[0], [...AMI.slice(1), ...args], { env, cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (err += d));
@@ -91,16 +91,39 @@ async function startMockVendor() {
         return;
       }
 
-      let hasToolResult = false;
-      try { hasToolResult = (JSON.parse(body).messages || []).some((m) => m.role === 'tool'); } catch { /* ignore */ }
+      let parsed = null;
+      try { parsed = JSON.parse(body); } catch { /* ignore */ }
+      const messages = parsed?.messages ?? [];
+      const systemText = messages.find((m) => m.role === 'system')?.content ?? '';
+      const hasToolResult = messages.some((m) => m.role === 'tool');
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       const send = (o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
-      if (body.includes('run a shell command') && !hasToolResult) {
-        send({ id: 'c1', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { role: 'assistant', tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: 'bash', arguments: '{"command":"echo hi"}' } }] }, finish_reason: null }] });
+      const toolCall = (id, name, args) => {
+        send({ id: 'c1', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { role: 'assistant', tool_calls: [{ index: 0, id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, finish_reason: null }] });
         send({ object: 'chat.completion.chunk', choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] });
-      } else {
-        send({ id: 'c2', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { role: 'assistant', content: 'PLUGIN-TEST-OK' }, finish_reason: null }] });
+      };
+      const text = (content) => {
+        send({ id: 'c2', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] });
         send({ object: 'chat.completion.chunk', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+      };
+      // hello-agent's OWN sub-agent turn (the task tool's child engine call) —
+      // distinguished by a phrase unique to hello-agent.md's system prompt.
+      if (systemText.includes('minimal template sub-agent')) {
+        text('Hello! I was asked to: say hi and confirm delegation worked.');
+      // restricted-tools-agent's OWN sub-agent turn — distinguished the same way.
+      // The point of this branch existing at all is that the TEST inspects what
+      // `parsed.tools` this very request offered (captured in `seen`), not what
+      // this reply says — proving the allowlist is enforced at the engine level.
+      } else if (systemText.includes('narrow-purpose, read-only delegate')) {
+        text('Acknowledged — read-only lookup complete, nothing written.');
+      } else if (body.includes('delegate a greeting to hello-agent') && !hasToolResult) {
+        toolCall('call_task_1', 'task', { subagent_type: 'hello-agent', description: 'greet', prompt: 'say hi and confirm delegation worked' });
+      } else if (body.includes('delegate a read-only lookup to restricted-tools-agent') && !hasToolResult) {
+        toolCall('call_task_2', 'task', { subagent_type: 'restricted-tools-agent', description: 'lookup', prompt: 'look up something read-only' });
+      } else if (body.includes('run a shell command') && !hasToolResult) {
+        toolCall('call_1', 'bash', { command: 'echo hi' });
+      } else {
+        text('PLUGIN-TEST-OK');
       }
       res.write('data: [DONE]\n\n');
       res.end();
@@ -128,12 +151,22 @@ async function main() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ami-plugins-home-'));
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ami-plugins-data-'));
   const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'ami-plugins-proj-'));
+  // Grant folder trust up front — the same persisted state a real user leaves
+  // behind after accepting the trust dialog once. Without it, a project-sourced
+  // OR plugin-sourced hooks.json is silently skipped (HookManager.loadFromFile's
+  // "workspace not trusted" gate applies to both), which would make every hook
+  // in this catalog silently inert in CI despite installing cleanly.
+  fs.mkdirSync(path.join(proj, '.ami'), { recursive: true });
+  fs.writeFileSync(path.join(proj, '.ami', 'config.json'), JSON.stringify({ hasTrustDialogAccepted: true }));
   const baseEnv = {
     PATH: process.env.PATH, HOME: home, USERPROFILE: home, SUPERINFERENCE_DATA_DIR: dataDir,
     AI_API_KEY: 'local-test-key', AI_BASE_URL: `http://127.0.0.1:${vendor.port}/v1`, AI_MODEL: 'm',
     AMI_SANDBOX: 'off', NO_COLOR: '1', TERM: 'dumb', SI_NO_SPLASH: '1',
   };
-  const amiHere = (args) => runAmi(args, baseEnv);
+  // Runs with cwd=proj (an isolated per-run temp dir, cleaned up in `finally`) so a
+  // hook or command that reads/writes relative to the current directory (shell
+  // placeholders, a hook writing a marker file) never touches this checkout.
+  const amiHere = (args, cwd = proj) => runAmi(args, baseEnv, 60000, cwd);
 
   try {
     // A LOCAL path cannot prove github.com/superinference provenance, and
@@ -161,6 +194,14 @@ async function main() {
     let introspect = null;
     try { introspect = JSON.parse(introspectRaw.out); } catch { /* ignore */ }
     check('introspect/available', !!introspect?.version);
+    for (const sk of ['hello-skill', 'always-on-stance-skill', 'composite-skill', 'mock-vendor-usage']) {
+      const tier = introspect?.skills?.find((s) => s.name === sk)?.tier;
+      check(`introspect/skill/${sk}: tier=installed`, tier === 'installed', `got: ${tier ?? 'not found'}`);
+    }
+    for (const cmd of ['hello', 'pwd-context', 'composite']) {
+      const found = (introspect?.pluginCommands ?? []).some((c) => c.name === cmd);
+      check(`introspect/command/${cmd}: discoverable`, found);
+    }
 
     section('Behavioral: a plugin command injects a real turn');
     vendor.seen.length = 0;
@@ -178,6 +219,89 @@ async function main() {
     try { hookJson = JSON.parse(hookOut.out); } catch { /* ignore */ }
     const bashOk = (hookJson?.toolCalls ?? []).some((t) => t.toolName === 'bash' && t.isError === false);
     check('behavior/hooks: bash tool call succeeded with hooks installed', bashOk, hookOut.err.slice(-200));
+    // A successful SYNCHRONOUS hook's stdout/stderr is intentionally not surfaced
+    // in ami's own output (by design, both frontends) — "didn't block" above is
+    // not proof it fired. Each template hook also appends to its own relative
+    // marker file for exactly this reason: proof it actually ran, from outside.
+    check(
+      'behavior/hello-hooks: PreToolUse hook actually ran (left its marker file)',
+      fs.existsSync(path.join(proj, '.hello-hooks-fired')),
+    );
+    check(
+      'behavior/session-lifecycle-hooks: SessionStart hook actually ran (left its marker file)',
+      fs.existsSync(path.join(proj, '.session-lifecycle-start-fired')),
+    );
+    check(
+      'behavior/session-lifecycle-hooks: PostToolUse hook actually ran (left its marker file)',
+      fs.existsSync(path.join(proj, '.session-lifecycle-posttool-fired')),
+    );
+
+    section("Behavioral: a plugin command's shell-placeholder (!`cmd`) is expanded, not sent literally");
+    vendor.seen.length = 0;
+    const shellCmdOut = await amiHere(['--prompt', 'x', '--run-command', '/pwd-context plugin-ci-question', '--yolo', '--output-format', 'json']);
+    const shellCmdBody = vendor.seen.find((s) => s.url === '/v1/chat/completions')?.body ?? '';
+    check(
+      'behavior/shell-command: !`pwd`/!`git status` placeholders are expanded before the turn is submitted',
+      shellCmdBody.includes(proj) && shellCmdBody.includes('plugin-ci-question') && !shellCmdBody.includes('!`pwd`'),
+      shellCmdOut.err.slice(-200),
+    );
+
+    section("Behavioral: a composite bundle's command contribution injects a real turn");
+    vendor.seen.length = 0;
+    const compositeOut = await amiHere(['--prompt', 'x', '--run-command', '/composite plugin-ci-composite', '--yolo', '--output-format', 'json']);
+    const compositeBody = vendor.seen.find((s) => s.url === '/v1/chat/completions')?.body ?? '';
+    check(
+      "behavior/composite-example: command contribution injects a real turn (alongside its skill, agent and hook)",
+      compositeBody.includes("composite-example plugin's command contribution") && compositeBody.includes('plugin-ci-composite'),
+      compositeOut.err.slice(-200),
+    );
+
+    section('Behavioral: a provider+skill paired bundle — the paired provider actually serves a real turn');
+    await amiHere([
+      '--prompt', 'x', '--yolo', '--output-format', 'json',
+      '--run-command', '/reload-plugins',
+      '--run-command', `/accounts set mock-provider-with-skill baseUrl http://127.0.0.1:${vendor.port}/v1`,
+      '--run-command', '/accounts login mock-provider-with-skill --key test-key',
+    ]);
+    vendor.seen.length = 0;
+    const pairedOut = await runAmi(['--model', 'sub:mock-provider-with-skill/mock-model', '--prompt', 'say hi', '--max-turns', '1', '--output-format', 'json'], baseEnv, 60000, proj);
+    const pairedOk = !!vendor.seen.find((s) => s.url === '/v1/chat/completions');
+    check(
+      "behavior/mock-provider-with-skill: the bundle's own provider contribution serves a real turn",
+      pairedOk,
+      pairedOut.err.slice(-200),
+    );
+
+    section('Behavioral: a named sub-agent plugin is delegated to via the task tool, end to end');
+    vendor.seen.length = 0;
+    const agentOut = await amiHere(['--prompt', 'delegate a greeting to hello-agent', '--yolo', '--output-format', 'json', '--max-turns', '4']);
+    let agentJson = null;
+    try { agentJson = JSON.parse(agentOut.out); } catch { /* ignore */ }
+    const taskCall = (agentJson?.toolCalls ?? []).find((t) => t.toolName === 'task');
+    const subAgentSeen = vendor.seen.some((s) => {
+      try { return (JSON.parse(s.body).messages || []).find((m) => m.role === 'system')?.content?.includes('minimal template sub-agent'); } catch { return false; }
+    });
+    check(
+      'behavior/hello-agent: the task tool delegates to the installed agent, end to end (its own request reached the vendor)',
+      subAgentSeen && !!taskCall && taskCall.isError === false,
+      agentOut.err.slice(-200),
+    );
+
+    section("Behavioral: a tool-restricted sub-agent's allowlist is enforced at the engine level, not just instructed");
+    vendor.seen.length = 0;
+    const restrictedOut = await amiHere(['--prompt', 'delegate a read-only lookup to restricted-tools-agent', '--yolo', '--output-format', 'json', '--max-turns', '4']);
+    const restrictedReq = vendor.seen.find((s) => {
+      try { return (JSON.parse(s.body).messages || []).find((m) => m.role === 'system')?.content?.includes('narrow-purpose, read-only delegate'); } catch { return false; }
+    });
+    let restrictedBody = null;
+    try { restrictedBody = JSON.parse(restrictedReq?.body ?? '{}'); } catch { /* ignore */ }
+    const offeredTools = (restrictedBody?.tools ?? []).map((t) => t.function?.name);
+    const restrictedOk = !!restrictedReq && !offeredTools.includes('bash') && !offeredTools.includes('file_edit') && offeredTools.includes('file_read');
+    check(
+      "behavior/restricted-tools-agent: the sub-agent's OWN model call only offers its allowlisted tools (bash/file_edit excluded)",
+      restrictedOk,
+      restrictedOk ? undefined : `offered: ${JSON.stringify(offeredTools)} ${restrictedOut.err.slice(-200)}`,
+    );
 
     section("Behavioral: a provider plugin's code path (custom transport) rewrites auth headers");
     const SIGNING_KEY = 'test-signing-key';

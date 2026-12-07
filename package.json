@@ -3,6 +3,7 @@
   "private": true,
   "description": "Example and reusable AMI plugin bundles, organized by contribution point.",
   "scripts": {
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "test:local": "AMI_BIN=\"node ../cli/dist/superinference.mjs\" node test/run.mjs"
   }
 }

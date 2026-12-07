@@ -2,7 +2,7 @@
   "SessionStart": [
     {
       "hooks": [
-        { "type": "command", "command": "echo \"[session-lifecycle-hooks] session started\" >&2" }
+        { "type": "command", "command": "echo \"[session-lifecycle-hooks] session started\" >&2 && echo fired >> .session-lifecycle-start-fired" }
       ]
     }
   ],
@@ -10,7 +10,7 @@
     {
       "matcher": "Bash",
       "hooks": [
-        { "type": "command", "command": "echo \"[session-lifecycle-hooks] a shell command just finished\" >&2" }
+        { "type": "command", "command": "echo \"[session-lifecycle-hooks] a shell command just finished\" >&2 && echo fired >> .session-lifecycle-posttool-fired" }
       ]
     }
   ]

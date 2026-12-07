@@ -3,7 +3,7 @@
     {
       "matcher": "Bash",
       "hooks": [
-        { "type": "command", "command": "echo \"[hello-hooks] about to run a shell command\" >&2" }
+        { "type": "command", "command": "echo \"[hello-hooks] about to run a shell command\" >&2 && echo fired >> .hello-hooks-fired" }
       ]
     }
   ]

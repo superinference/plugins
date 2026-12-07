@@ -1,5 +1,5 @@
 {
   "name": "hello-hooks",
   "version": "1.0.0",
-  "description": "Template: a single-hook plugin bundle (Claude-Code-compatible map-keyed hooks.json), logging every Bash call before it runs."
+  "description": "Template: a single-hook plugin bundle (Claude-Code-compatible map-keyed hooks.json), logging every Bash call before it runs. Also appends to a relative .hello-hooks-fired marker file — the pattern for proving a hook actually ran in your own tests, since a successful synchronous hook's stdout/stderr is not otherwise surfaced."
 }

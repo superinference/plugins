@@ -128,11 +128,34 @@ deterministic. It resolves the binary to test in this order:
 npm test
 # or directly:
 node test/run.mjs
+
+# against a local dev build instead of the released binary (same AMI_BIN override,
+# assumes the ami-ui monorepo layout — cli/dist built at ../cli relative to here):
+npm run test:local
 ```
 
-Coverage is dynamic: every entry in `.ami-plugin/marketplace.json` is installed and
-checked, so a new template added to this repo is covered automatically. CI runs this
-on every push/PR (see `.github/workflows/test.yml`).
+Coverage is two-layered:
+
+- **Install coverage** (every catalog entry): dynamic — every entry in
+  `.ami-plugin/marketplace.json` is installed and checked, so a new template added
+  to this repo is covered automatically with no list to keep in sync.
+- **Behavioral coverage** (does it actually DO the thing it claims): a dedicated
+  `section(...)` per contribution point that exercises it through a real turn —
+  a command's expanded prompt reaching the vendor, a hook's PreToolUse/SessionStart/
+  PostToolUse firing (proven via a marker file it appends, since a successful
+  synchronous hook's own stdout/stderr is intentionally not surfaced in `ami`'s
+  output), a skill/command/agent/hook bundle's pieces all showing up together
+  (`composite-example`), a provider+skill pair actually serving a turn
+  (`mock-provider-with-skill`), the `task` tool delegating end to end to a named
+  sub-agent (`hello-agent`), and a tool-restricted sub-agent's allowlist being
+  enforced at the engine level — not just instructed — by inspecting which tools
+  its OWN model call was offered (`restricted-tools-agent`). Every catalog entry
+  has at least one of these; add one for any new template that does more than
+  install cleanly.
+
+CI runs this on every push/PR (see `.github/workflows/test.yml`), always against
+the latest **released** `ami` binary — use `npm run test:local` to iterate
+against your own dev build first.
 
 The *real* `/plugin marketplace add superinference/plugins` flow (adding this
 catalog by name from GitHub, which a local path cannot do — the name
