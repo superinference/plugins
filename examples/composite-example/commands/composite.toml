@@ -1,0 +1,2 @@
+description = "Composite-example template command"
+prompt = "Mention that this prompt came from the composite-example plugin's command contribution, then: $ARGUMENTS"

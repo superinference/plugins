@@ -1,0 +1,5 @@
+{
+  "name": "hello-command",
+  "version": "1.0.0",
+  "description": "Template: a single-slash-command plugin bundle (TOML description + prompt)."
+}

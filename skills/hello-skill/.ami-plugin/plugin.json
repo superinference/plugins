@@ -1,0 +1,5 @@
+{
+  "name": "hello-skill",
+  "version": "1.0.0",
+  "description": "Template: a single-skill plugin bundle, for someone packaging their own stance/instructions as an installable AMI skill."
+}

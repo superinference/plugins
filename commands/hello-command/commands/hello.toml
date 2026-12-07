@@ -1,0 +1,2 @@
+description = "Greet whoever (or whatever) is named"
+prompt = "Say a short, friendly hello to $ARGUMENTS."

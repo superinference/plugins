@@ -1,0 +1,5 @@
+{
+  "name": "hello-agent",
+  "version": "1.0.0",
+  "description": "Template: a single sub-agent plugin bundle, for delegating a narrow task to a focused agent definition."
+}

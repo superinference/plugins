@@ -1,0 +1,58 @@
+{
+  "name": "superinference",
+  "owner": { "name": "SuperInference" },
+  "metadata": {
+    "description": "Example and reusable AMI plugin bundles, organized by contribution point.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "example-openai-compat",
+      "description": "No-code provider template for any OpenAI-chat-compatible, API-key vendor.",
+      "version": "1.0.0",
+      "source": "./providers/example-openai-compat",
+      "category": "providers",
+      "tags": ["provider", "accounts", "openai-chat", "template"]
+    },
+    {
+      "name": "hello-skill",
+      "description": "Template single-skill plugin bundle.",
+      "version": "1.0.0",
+      "source": "./skills/hello-skill",
+      "category": "skills",
+      "tags": ["skill", "template"]
+    },
+    {
+      "name": "hello-command",
+      "description": "Template single-slash-command plugin bundle.",
+      "version": "1.0.0",
+      "source": "./commands/hello-command",
+      "category": "commands",
+      "tags": ["command", "template"]
+    },
+    {
+      "name": "hello-agent",
+      "description": "Template single-sub-agent plugin bundle.",
+      "version": "1.0.0",
+      "source": "./agents/hello-agent",
+      "category": "agents",
+      "tags": ["agent", "template"]
+    },
+    {
+      "name": "hello-hooks",
+      "description": "Template single-hook plugin bundle (Claude-Code-compatible hooks.json).",
+      "version": "1.0.0",
+      "source": "./hooks/hello-hooks",
+      "category": "hooks",
+      "tags": ["hooks", "template"]
+    },
+    {
+      "name": "composite-example",
+      "description": "Template bundle mixing a skill, a command, an agent and a hook in one plugin.",
+      "version": "1.0.0",
+      "source": "./examples/composite-example",
+      "category": "examples",
+      "tags": ["composite", "template"]
+    }
+  ]
+}

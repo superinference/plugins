@@ -1,0 +1,5 @@
+{
+  "name": "composite-example",
+  "version": "1.0.0",
+  "description": "Template: one bundle mixing several contribution points (a skill, a command, an agent and a hook) — shows they can all ship together."
+}

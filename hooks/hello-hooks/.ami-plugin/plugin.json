@@ -1,0 +1,5 @@
+{
+  "name": "hello-hooks",
+  "version": "1.0.0",
+  "description": "Template: a single-hook plugin bundle (Claude-Code-compatible map-keyed hooks.json), logging every Bash call before it runs."
+}

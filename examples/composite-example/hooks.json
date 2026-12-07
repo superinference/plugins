@@ -1,0 +1,9 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [
+        { "type": "command", "command": "echo \"[composite-example] session started\" >&2" }
+      ]
+    }
+  ]
+}
