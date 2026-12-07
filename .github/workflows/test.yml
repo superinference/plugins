@@ -1,0 +1,22 @@
+name: Test catalog
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  install-coverage:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install the latest released ami
+        run: |
+          curl -fsSL https://www.superinference.org/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the catalog test harness
+        run: node test/run.mjs
