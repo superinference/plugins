@@ -15,12 +15,28 @@
       "tags": ["provider", "accounts", "openai-chat", "template"]
     },
     {
+      "name": "mock-test-vendor",
+      "description": "Provider template pointed at a local mock HTTP server, for driving a REAL installed provider through the full engine in a test.",
+      "version": "1.0.0",
+      "source": "./providers/mock-test-vendor",
+      "category": "providers",
+      "tags": ["provider", "accounts", "openai-chat", "testing"]
+    },
+    {
       "name": "hello-skill",
       "description": "Template single-skill plugin bundle.",
       "version": "1.0.0",
       "source": "./skills/hello-skill",
       "category": "skills",
       "tags": ["skill", "template"]
+    },
+    {
+      "name": "always-on-stance-skill",
+      "description": "Template stance skill (auto-allow-patterns -> isStanceSkill() true): a standing behavioral mode rather than a one-off model-invoked skill.",
+      "version": "1.0.0",
+      "source": "./skills/always-on-stance-skill",
+      "category": "skills",
+      "tags": ["skill", "stance", "template"]
     },
     {
       "name": "hello-command",
@@ -31,12 +47,28 @@
       "tags": ["command", "template"]
     },
     {
+      "name": "shell-command",
+      "description": "Template command whose prompt embeds a !`shell` placeholder, captured and substituted before the turn is submitted.",
+      "version": "1.0.0",
+      "source": "./commands/shell-command",
+      "category": "commands",
+      "tags": ["command", "shell-placeholder", "template"]
+    },
+    {
       "name": "hello-agent",
       "description": "Template single-sub-agent plugin bundle.",
       "version": "1.0.0",
       "source": "./agents/hello-agent",
       "category": "agents",
       "tags": ["agent", "template"]
+    },
+    {
+      "name": "restricted-tools-agent",
+      "description": "Template sub-agent scoped to a minimal read-only tool allowlist plus permissionMode: plan — a safe, narrow-purpose delegate.",
+      "version": "1.0.0",
+      "source": "./agents/restricted-tools-agent",
+      "category": "agents",
+      "tags": ["agent", "restricted-tools", "template"]
     },
     {
       "name": "hello-hooks",
@@ -47,12 +79,28 @@
       "tags": ["hooks", "template"]
     },
     {
+      "name": "session-lifecycle-hooks",
+      "description": "Template hooks bundle spanning SessionStart and PostToolUse in one hooks.json, for a bundle that observes a whole session.",
+      "version": "1.0.0",
+      "source": "./hooks/session-lifecycle-hooks",
+      "category": "hooks",
+      "tags": ["hooks", "session-lifecycle", "template"]
+    },
+    {
       "name": "composite-example",
       "description": "Template bundle mixing a skill, a command, an agent and a hook in one plugin.",
       "version": "1.0.0",
       "source": "./examples/composite-example",
       "category": "examples",
       "tags": ["composite", "template"]
+    },
+    {
+      "name": "mock-provider-with-skill",
+      "description": "Template pairing a new provider (accounts) with a skill that tells the model what it's actually talking to — the shape for a plugin that extends AMI's capabilities, not just its vendor list.",
+      "version": "1.0.0",
+      "source": "./examples/mock-provider-with-skill",
+      "category": "examples",
+      "tags": ["composite", "provider", "skill", "template"]
     }
   ]
 }

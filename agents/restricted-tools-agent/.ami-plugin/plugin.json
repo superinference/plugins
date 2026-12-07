@@ -1,0 +1,5 @@
+{
+  "name": "restricted-tools-agent",
+  "version": "1.0.0",
+  "description": "Template: a sub-agent scoped to a minimal, read-mostly tool allowlist plus a model override — the pattern for a safe, narrow-purpose delegate rather than a full-access agent."
+}

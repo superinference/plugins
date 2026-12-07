@@ -1,0 +1,24 @@
+{
+  "name": "mock-provider-with-skill",
+  "version": "1.0.0",
+  "description": "Template: pairing a NEW capability (a provider contributed via accounts) with instructions for using it (a skill) in one bundle — the shape for a plugin that genuinely extends what AMI can do, not just how it talks to one vendor.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "mock-provider-with-skill",
+        "label": "Mock provider (paired with a usage skill)",
+        "transport": "openai-chat",
+        "auth": "apikey",
+        "settings": {
+          "baseUrl": "http://127.0.0.1:8787/v1",
+          "defaultModel": "mock-model"
+        },
+        "models": [
+          { "id": "mock-model", "label": "Mock Model" }
+        ],
+        "quota": { "parser": "generic" }
+      }
+    ]
+  }
+}

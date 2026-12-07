@@ -1,0 +1,17 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [
+        { "type": "command", "command": "echo \"[session-lifecycle-hooks] session started\" >&2" }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "Bash",
+      "hooks": [
+        { "type": "command", "command": "echo \"[session-lifecycle-hooks] a shell command just finished\" >&2" }
+      ]
+    }
+  ]
+}

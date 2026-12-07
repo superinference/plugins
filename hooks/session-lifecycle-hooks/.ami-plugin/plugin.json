@@ -1,0 +1,5 @@
+{
+  "name": "session-lifecycle-hooks",
+  "version": "1.0.0",
+  "description": "Template: hooks across the session lifecycle (SessionStart, PostToolUse) in one Claude-Code-compatible hooks.json, rather than a single PreToolUse hook — the pattern for a bundle that observes a whole session, not just one tool call."
+}

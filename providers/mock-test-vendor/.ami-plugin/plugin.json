@@ -1,0 +1,24 @@
+{
+  "name": "mock-test-vendor",
+  "version": "1.0.0",
+  "description": "Provider template meant for integration testing, not production traffic: points at a local mock HTTP server so a test suite can install a REAL provider plugin end-to-end and assert on the request it sends, without touching a live vendor. See README.md for the pattern.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "mock-test-vendor",
+        "label": "Mock test vendor (local only)",
+        "transport": "openai-chat",
+        "auth": "apikey",
+        "settings": {
+          "baseUrl": "http://127.0.0.1:8787/v1",
+          "defaultModel": "mock-model"
+        },
+        "models": [
+          { "id": "mock-model", "label": "Mock Model" }
+        ],
+        "quota": { "parser": "generic" }
+      }
+    ]
+  }
+}

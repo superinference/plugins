@@ -1,0 +1,5 @@
+{
+  "name": "shell-command",
+  "version": "1.0.0",
+  "description": "Template: a slash command whose prompt embeds a shell-placeholder (!`cmd`), so its output is captured and substituted into the expanded prompt before the turn is submitted."
+}

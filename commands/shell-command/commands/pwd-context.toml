@@ -1,0 +1,9 @@
+description = "Show the model the current directory and git status before asking"
+argument-hint = "[question]"
+prompt = """
+Current directory: !`pwd`
+Git status:
+!`git status --short 2>/dev/null || echo "(not a git repo)"`
+
+$ARGUMENTS
+"""

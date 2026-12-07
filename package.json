@@ -1,0 +1,8 @@
+{
+  "name": "ami-plugins",
+  "private": true,
+  "description": "Example and reusable AMI plugin bundles, organized by contribution point.",
+  "scripts": {
+    "test": "node test/run.mjs"
+  }
+}

@@ -3,3 +3,7 @@
 .source
 .meta.json
 .lock.json
+
+# Per-project runtime state ami writes when run with this repo as its cwd
+# (e.g. `node test/run.mjs`, or manually testing a bundle against this checkout).
+.ami/

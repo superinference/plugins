@@ -1,0 +1,5 @@
+{
+  "name": "always-on-stance-skill",
+  "version": "1.0.0",
+  "description": "Template: a 'stance' skill — auto-allow-patterns in its frontmatter make isStanceSkill() true, so AMI treats it as a standing behavioral mode rather than an ordinary model-invoked skill. Contrast with hello-skill, the plain template."
+}
