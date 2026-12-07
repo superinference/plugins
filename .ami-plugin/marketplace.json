@@ -39,6 +39,14 @@
       "tags": ["provider", "accounts", "code", "auth", "session", "cookie", "template"]
     },
     {
+      "name": "custom-wire-format-example",
+      "description": "Provider template demonstrating the CODE path for a vendor whose request/response JSON isn't OpenAI-chat-shaped at all: different request fields, a different streamed-delta shape, a different tool-call delivery pattern, and a custom quota/balance parser.",
+      "version": "1.0.0",
+      "source": "./providers/custom-wire-format-example",
+      "category": "providers",
+      "tags": ["provider", "accounts", "code", "transport", "wire-format", "quota", "template"]
+    },
+    {
       "name": "hello-skill",
       "description": "Template single-skill plugin bundle.",
       "version": "1.0.0",

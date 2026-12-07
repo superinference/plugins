@@ -72,6 +72,25 @@ async function startMockVendor() {
     let body = ''; req.on('data', (c) => (body += c));
     req.on('end', () => {
       seen.push({ url: req.url, body, headers: req.headers });
+
+      // custom-wire-format-example's quota endpoint: a plain (non-streamed) JSON
+      // response in that vendor's own balance shape, not OpenAI's.
+      if (req.url.endsWith('/balance')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ balance_pct_remaining: 73, resets_at: '2030-01-01T00:00:00Z', plan_name: 'example-plan' }));
+        return;
+      }
+      // custom-wire-format-example's generate endpoint: this vendor's own SSE
+      // payload shape (`delta`/`tool`/`done`), not OpenAI's `choices[0].delta`.
+      if (req.url.endsWith('/generate')) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+        const send = (o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
+        send({ delta: 'WIRE-FORMAT-TEST-OK' });
+        send({ done: true, finish: 'stop', tokens_in: 7, tokens_out: 3 });
+        res.end();
+        return;
+      }
+
       let hasToolResult = false;
       try { hasToolResult = (JSON.parse(body).messages || []).some((m) => m.role === 'tool'); } catch { /* ignore */ }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
@@ -197,6 +216,45 @@ async function main() {
       'behavior/session-cookie-example: custom auth hook sends the stored cookie, no Authorization header',
       cookieOk,
       cookieOk ? undefined : `${JSON.stringify(cookieReq?.headers)} ${cookieOut.err.slice(-200)}`,
+    );
+
+    section("Behavioral: a provider plugin's code path reshapes a non-OpenAI request/response/quota shape");
+    await amiHere([
+      '--prompt', 'x', '--yolo', '--output-format', 'json',
+      '--run-command', '/reload-plugins',
+      '--run-command', '/accounts plugin trust custom-wire-format-example',
+      '--run-command', `/accounts set custom-wire-format-example baseUrl http://127.0.0.1:${vendor.port}/v1`,
+      '--run-command', `/accounts set custom-wire-format-example quotaUrl http://127.0.0.1:${vendor.port}/v1/balance`,
+      '--run-command', '/accounts login custom-wire-format-example --key test-key',
+    ]);
+    vendor.seen.length = 0;
+    const wireOut = await runAmi(['--model', 'sub:custom-wire-format-example/example-model-1', '--prompt', 'say hi', '--max-turns', '1', '--output-format', 'json'], baseEnv);
+    const wireReq = vendor.seen.find((s) => s.url === '/v1/generate');
+    let wireReqBody = null;
+    try { wireReqBody = JSON.parse(wireReq?.body ?? '{}'); } catch { /* ignore */ }
+    const requestOk = !!wireReqBody && Array.isArray(wireReqBody.input) && wireReqBody.input.some((m) => m.role === 'user' && m.text === 'say hi') && !('messages' in wireReqBody);
+    check(
+      "behavior/custom-wire-format-example: prepare() sends this vendor's own request shape (input[], not messages[])",
+      requestOk,
+      requestOk ? undefined : `${JSON.stringify(wireReqBody)} ${wireOut.err.slice(-200)}`,
+    );
+    let wireChatJson = null;
+    try { wireChatJson = JSON.parse(wireOut.out); } catch { /* ignore */ }
+    check(
+      "behavior/custom-wire-format-example: parse() reshapes this vendor's SSE delta/done shape into AMI's neutral text",
+      wireChatJson?.response === 'WIRE-FORMAT-TEST-OK',
+      wireOut.err.slice(-200),
+    );
+    const usageOut = await amiHere(['--prompt', 'x', '--yolo', '--output-format', 'json', '--run-command', '/accounts usage custom-wire-format-example']);
+    let usageJson = null;
+    try { usageJson = JSON.parse(usageOut.out); } catch { /* ignore */ }
+    const usageData = usageOut.out.includes('runCommandResults') ? (usageJson?.runCommandResults ?? []).find((r) => r?.data?.action === 'usage')?.data : null;
+    const window0 = usageData?.accounts?.[0]?.windows?.[0];
+    const quotaOk = usageData?.accounts?.[0]?.plan === 'example-plan' && window0?.name === 'balance' && window0?.usedPercent === 27;
+    check(
+      "behavior/custom-wire-format-example: custom quota.parser() reshapes this vendor's balance_pct_remaining into AMI's neutral usedPercent",
+      quotaOk,
+      quotaOk ? undefined : JSON.stringify(usageData),
     );
   } finally {
     vendor.close();

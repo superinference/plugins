@@ -13,41 +13,15 @@
 // `transport` hook below replaces `prepare()`/`parse()` for.
 //
 // This example otherwise speaks plain OpenAI-chat JSON (same body/response shape
-// as AMI's built-in 'openai-chat' transport kind) so it's a minimal diff to copy
-// from. If your vendor's REQUEST or RESPONSE shape also differs, that's the same
-// two functions: build whatever body your vendor wants in `prepare()`, and read
-// whatever shape it streams back in `parse()`.
+// as AMI's built-in 'openai-chat' transport kind), so `prepare()`/`parse()` below
+// call `ctx.builtins.openaiChatBody`/`openaiChatParse` — the SAME functions AMI's
+// own built-in transport uses — instead of re-deriving that shape by hand. If your
+// vendor's REQUEST or RESPONSE shape also differs, replace those two calls with
+// your own (see custom-wire-format-example for a worked, non-OpenAI-shaped case).
 const crypto = require('node:crypto');
 
 function sign(apiKey, timestamp, body) {
   return crypto.createHmac('sha256', apiKey).update(`${timestamp}.${body}`).digest('hex');
-}
-
-// Minimal OpenAI-chat-compatible body builder (mirrors AMI's own 'openai-chat'
-// transport, trimmed to what this example needs). `req` is AMI's neutral
-// ChatRequest: { model, system?, messages, tools?, maxTokens?, temperature? }.
-function buildBody(req) {
-  const messages = [];
-  if (req.system) messages.push({ role: 'system', content: req.system });
-  for (const m of req.messages) {
-    if (typeof m.content === 'string') { messages.push({ role: m.role, content: m.content }); continue; }
-    const text = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-    const calls = m.content.filter((b) => b.type === 'tool_use');
-    if (calls.length || text) {
-      messages.push({
-        role: m.role,
-        content: text || null,
-        ...(calls.length ? { tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.input) } })) } : {}),
-      });
-    }
-    for (const b of m.content) if (b.type === 'tool_result') messages.push({ role: 'tool', tool_call_id: b.toolUseId, content: b.content });
-  }
-  const body = { model: req.model, messages, stream: true };
-  if (req.maxTokens) body.max_tokens = req.maxTokens;
-  if (req.tools && req.tools.length) {
-    body.tools = req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description || '', parameters: t.inputSchema } }));
-  }
-  return body;
 }
 
 module.exports = {
@@ -55,7 +29,7 @@ module.exports = {
     'signed-headers-example': {
       transport: {
         async prepare(req, ctx) {
-          const body = JSON.stringify(buildBody(req));
+          const body = JSON.stringify(ctx.builtins.openaiChatBody(req));
           const ts = Date.now().toString();
           return {
             url: `${ctx.baseUrl.replace(/\/+$/, '')}/chat/completions`,
@@ -74,42 +48,7 @@ module.exports = {
         // Response shape here matches plain OpenAI chat-completions chunks, same as
         // the body above — if your vendor's response envelope differs, translate it
         // to AMI's neutral StreamEvent union here instead (text/thinking/tool_call/usage/done).
-        async *parse(events) {
-          const calls = new Map();
-          let stop = 'end_turn';
-          for await (const ev of events) {
-            if (ev.data === '[DONE]') break;
-            let d;
-            try { d = JSON.parse(ev.data); } catch { continue; }
-            if (d.error) throw new Error((d.error && d.error.message) || 'stream error');
-            const choice = (d.choices || [])[0];
-            if (choice) {
-              const delta = choice.delta || {};
-              if (typeof delta.content === 'string' && delta.content) yield { type: 'text', text: delta.content };
-              for (const tc of delta.tool_calls || []) {
-                const i = tc.index || 0;
-                const cur = calls.get(i) || { id: '', name: '', args: '' };
-                const fn = tc.function || {};
-                if (tc.id) cur.id = tc.id;
-                if (fn.name) cur.name = fn.name;
-                if (fn.arguments) cur.args += fn.arguments;
-                calls.set(i, cur);
-              }
-              if (typeof choice.finish_reason === 'string') {
-                stop = choice.finish_reason === 'tool_calls' ? 'tool_use' : choice.finish_reason === 'length' ? 'max_tokens' : 'end_turn';
-              }
-            }
-            if (d.usage) {
-              yield { type: 'usage', inputTokens: d.usage.prompt_tokens || 0, outputTokens: d.usage.completion_tokens || 0 };
-            }
-          }
-          for (const [, c] of [...calls.entries()].sort((a, b) => a[0] - b[0])) {
-            let input = {};
-            try { input = JSON.parse(c.args || '{}'); } catch { /* leave empty */ }
-            yield { type: 'tool_call', id: c.id, name: c.name, input };
-          }
-          yield { type: 'done', stopReason: calls.size ? 'tool_use' : stop };
-        },
+        parse: (events, ctx) => ctx.builtins.openaiChatParse(events),
         // Optional: classify a vendor-specific error shape beyond AMI's generic
         // status-code classifier (e.g. this vendor returns 401 for BOTH a bad
         // signature and an expired key; refine 'auth' into something more specific

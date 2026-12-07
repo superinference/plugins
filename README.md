@@ -1,7 +1,10 @@
 # AMI plugins
 
-A catalog of example and reusable plugin bundles for [AMI](https://superinference.org).
-Install any of these — or your own fork of one — with:
+AMI's official catalog of example and reusable plugin bundles for
+[AMI](https://superinference.org) — shipped as a submodule of the `ami-ui` repo so
+it's available by default (installing any entry is still an explicit, opt-in step;
+see below). Install any of these — or your own fork of one, or a third-party catalog
+following the same patterns — with:
 
 ```
 /plugin install <path-or-url-or-owner/repo>
@@ -65,6 +68,7 @@ Each category has more than one template, each showing a different facet:
 | `providers/mock-test-vendor` | providers | A provider meant for driving tests, not production traffic. |
 | `providers/signed-headers-example` | providers | The code path: a custom `transport` computing a signed header instead of Bearer auth. |
 | `providers/session-cookie-example` | providers | The code path: a custom `auth` login hook for a vendor that authenticates with a session cookie. |
+| `providers/custom-wire-format-example` | providers | The code path for a vendor whose request/response JSON isn't `openai-chat`-shaped at all: custom fields, custom streamed deltas, custom quota parser. |
 | `skills/hello-skill` | skills | The minimal model-invoked skill. |
 | `skills/always-on-stance-skill` | skills | A "stance" skill (`auto-allow-patterns` → `isStanceSkill()` true). |
 | `commands/hello-command` | commands | The minimal `$ARGUMENTS`-expanding command. |
@@ -97,7 +101,9 @@ Quick start: copy [`providers/example-openai-compat/`](providers/example-openai-
 point it at your vendor, `/plugin install` it. Need code for computed/signed headers?
 Copy [`providers/signed-headers-example/`](providers/signed-headers-example/). Need
 code because your vendor authenticates with a session cookie instead? Copy
-[`providers/session-cookie-example/`](providers/session-cookie-example/).
+[`providers/session-cookie-example/`](providers/session-cookie-example/). Need code
+because your vendor's request/response JSON isn't `openai-chat`-shaped at all? Copy
+[`providers/custom-wire-format-example/`](providers/custom-wire-format-example/).
 
 Full contribution-point reference (types, every hook): `common/src/subscription-login/PLUGINS.md`
 in the `ami-ui` repo.

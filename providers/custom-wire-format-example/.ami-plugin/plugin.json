@@ -1,0 +1,25 @@
+{
+  "name": "custom-wire-format-example",
+  "version": "1.0.0",
+  "description": "Template: a vendor whose request/response JSON is NOT OpenAI-chat-shaped at all — different field names for the request, the streamed deltas, tool calls, usage, and the quota/balance endpoint. Shows the full adaptRequest + transport.prepare/parse + custom quota-parser reshape. Auth is a plain API key (Bearer) so this template stays focused on wire format alone; see signed-headers-example / session-cookie-example for auth customization.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "custom-wire-format-example",
+        "label": "Example (custom wire format)",
+        "transport": "openai-chat",
+        "auth": "apikey",
+        "settings": {
+          "baseUrl": "https://api.example.com/v2",
+          "defaultModel": "example-model-1",
+          "quotaUrl": "https://api.example.com/v2/balance"
+        },
+        "models": [
+          { "id": "example-model-1", "label": "Example Model 1" }
+        ]
+      }
+    ],
+    "entry": "transport.cjs"
+  }
+}
