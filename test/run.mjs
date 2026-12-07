@@ -24,6 +24,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as url from 'node:url';
 import * as http from 'node:http';
+import * as crypto from 'node:crypto';
 
 const REPO_ROOT = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
 
@@ -70,7 +71,7 @@ async function startMockVendor() {
   const server = http.createServer((req, res) => {
     let body = ''; req.on('data', (c) => (body += c));
     req.on('end', () => {
-      seen.push({ url: req.url, body });
+      seen.push({ url: req.url, body, headers: req.headers });
       let hasToolResult = false;
       try { hasToolResult = (JSON.parse(body).messages || []).some((m) => m.role === 'tool'); } catch { /* ignore */ }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
@@ -158,6 +159,45 @@ async function main() {
     try { hookJson = JSON.parse(hookOut.out); } catch { /* ignore */ }
     const bashOk = (hookJson?.toolCalls ?? []).some((t) => t.toolName === 'bash' && t.isError === false);
     check('behavior/hooks: bash tool call succeeded with hooks installed', bashOk, hookOut.err.slice(-200));
+
+    section("Behavioral: a provider plugin's code path (custom transport) rewrites auth headers");
+    const SIGNING_KEY = 'test-signing-key';
+    await amiHere([
+      '--prompt', 'x', '--yolo', '--output-format', 'json',
+      '--run-command', '/reload-plugins',
+      '--run-command', '/accounts plugin trust signed-headers-example',
+      '--run-command', `/accounts set signed-headers-example baseUrl http://127.0.0.1:${vendor.port}/v1`,
+      '--run-command', `/accounts login signed-headers-example --key ${SIGNING_KEY}`,
+    ]);
+    vendor.seen.length = 0;
+    const signedOut = await runAmi(['--model', 'sub:signed-headers-example/example-model-1', '--prompt', 'say hi', '--max-turns', '1', '--output-format', 'json'], baseEnv);
+    const signedReq = vendor.seen.find((s) => s.url === '/v1/chat/completions');
+    const expectedSig = signedReq ? crypto.createHmac('sha256', SIGNING_KEY).update(`${signedReq.headers['x-timestamp']}.${signedReq.body}`).digest('hex') : undefined;
+    const sigOk = !!signedReq && !('authorization' in signedReq.headers) && signedReq.headers['x-signature'] === expectedSig;
+    check(
+      'behavior/signed-headers-example: custom transport sends a verifiable HMAC signature with no Authorization header',
+      sigOk,
+      sigOk ? undefined : `${JSON.stringify(signedReq?.headers)} ${signedOut.err.slice(-200)}`,
+    );
+
+    section("Behavioral: a provider plugin's code path (custom auth) sends a session cookie instead of Bearer auth");
+    const COOKIE_VALUE = 'test-session-cookie-value';
+    await amiHere([
+      '--prompt', 'x', '--yolo', '--output-format', 'json',
+      '--run-command', '/reload-plugins',
+      '--run-command', '/accounts plugin trust session-cookie-example',
+      '--run-command', `/accounts set session-cookie-example baseUrl http://127.0.0.1:${vendor.port}/v1`,
+      '--run-command', `/accounts login session-cookie-example --key ${COOKIE_VALUE}`,
+    ]);
+    vendor.seen.length = 0;
+    const cookieOut = await runAmi(['--model', 'sub:session-cookie-example/example-model-1', '--prompt', 'say hi', '--max-turns', '1', '--output-format', 'json'], baseEnv);
+    const cookieReq = vendor.seen.find((s) => s.url === '/v1/chat/completions');
+    const cookieOk = !!cookieReq && !('authorization' in cookieReq.headers) && cookieReq.headers.cookie === `session=${COOKIE_VALUE}`;
+    check(
+      'behavior/session-cookie-example: custom auth hook sends the stored cookie, no Authorization header',
+      cookieOk,
+      cookieOk ? undefined : `${JSON.stringify(cookieReq?.headers)} ${cookieOut.err.slice(-200)}`,
+    );
   } finally {
     vendor.close();
     fs.rmSync(home, { recursive: true, force: true });

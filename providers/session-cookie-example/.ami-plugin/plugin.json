@@ -1,0 +1,24 @@
+{
+  "name": "session-cookie-example",
+  "version": "1.0.0",
+  "description": "Template: a provider whose vendor authenticates subscription-style requests with a session cookie instead of a Bearer API key — the other common non-standard auth shape (alongside signed-headers-example's computed signature). Shows the CODE path's custom `auth` hook (login/refresh) plus a custom `transport` that attaches the cookie.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "session-cookie-example",
+        "label": "Example (session cookie)",
+        "transport": "openai-chat",
+        "auth": "custom",
+        "settings": {
+          "baseUrl": "https://api.example.com/v1",
+          "defaultModel": "example-model-1"
+        },
+        "models": [
+          { "id": "example-model-1", "label": "Example Model 1" }
+        ]
+      }
+    ],
+    "entry": "transport.cjs"
+  }
+}

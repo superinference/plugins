@@ -23,6 +23,22 @@
       "tags": ["provider", "accounts", "openai-chat", "testing"]
     },
     {
+      "name": "signed-headers-example",
+      "description": "Provider template demonstrating the CODE path (a CommonJS entry): a custom transport computing a per-request HMAC signature header instead of a Bearer token, for vendors declarative headers/tls settings can't express.",
+      "version": "1.0.0",
+      "source": "./providers/signed-headers-example",
+      "category": "providers",
+      "tags": ["provider", "accounts", "code", "transport", "template"]
+    },
+    {
+      "name": "session-cookie-example",
+      "description": "Provider template demonstrating the CODE path's custom auth hook: a vendor that authenticates with a session cookie (login/no-refresh) instead of a Bearer token or OAuth, with a transport that attaches it as a Cookie header.",
+      "version": "1.0.0",
+      "source": "./providers/session-cookie-example",
+      "category": "providers",
+      "tags": ["provider", "accounts", "code", "auth", "session", "cookie", "template"]
+    },
+    {
       "name": "hello-skill",
       "description": "Template single-skill plugin bundle.",
       "version": "1.0.0",

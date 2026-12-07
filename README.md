@@ -9,6 +9,38 @@ Install any of these — or your own fork of one — with:
 
 Browse installed/available plugins with `/plugin list` and `/plugin discover`.
 
+> ## ⚠️ Compliance disclaimer — read before writing a provider plugin
+>
+> AMI's plugin framework lets you customize how a request to an AI vendor is built —
+> headers, auth scheme, session/cookie handling, wire format, retries. **That capability
+> is provider-agnostic and this repo's job stops there.** Whether a *specific* way of
+> using it is allowed is entirely between you and the vendor whose API you're calling —
+> this repo and AMI itself take no position on it and provide no guarantee of
+> compliance.
+>
+> In particular:
+> - **A plugin you write, or install from someone else, might violate the target
+>   vendor's or LLM provider's Terms of Service** — e.g. accessing a subscription
+>   product through an unofficial API, reusing credentials across more requests or
+>   accounts than the vendor's terms allow, or impersonating an official client.
+>   Read the vendor's ToS and usage policy before pointing a plugin at their API, and
+>   you are solely responsible for that decision and its consequences (rate limiting,
+>   suspension, legal exposure) — not AMI, not this repo, not its maintainers.
+> - **Nothing in this repo is built against, or endorses, any specific vendor's real
+>   API.** Every template here targets a fictional `api.example.com` precisely so it
+>   never doubles as a working integration with, or a copy of, a real provider's
+>   private wire format, endpoints, or anti-abuse measures. Adapting a template to a
+>   real vendor is a choice you make and a risk you own.
+> - **Spoofing an official client's identity or TLS fingerprint is out of scope by
+>   design** — not provided as a feature, not accepted as a contribution to this repo.
+>   AMI always identifies itself as AMI (see `AMI_USER_AGENT`); a plugin may add its
+>   own headers, but this repo will not host examples built to impersonate another
+>   client.
+> - Installing *any* third-party plugin (from this catalog or elsewhere) runs its
+>   code with your own credentials and, if it ships an `entry`, with AMI's own
+>   privileges once you `/accounts plugin trust` it. Read a plugin before trusting or
+>   installing it, the same as you would any other code you did not write.
+
 ## Categories
 
 AMI's plugin bundle (`.ami-plugin/plugin.json`, or `.claude-plugin/plugin.json` for
@@ -31,6 +63,8 @@ Each category has more than one template, each showing a different facet:
 |---|---|---|
 | `providers/example-openai-compat` | providers | The minimal no-code provider declaration. |
 | `providers/mock-test-vendor` | providers | A provider meant for driving tests, not production traffic. |
+| `providers/signed-headers-example` | providers | The code path: a custom `transport` computing a signed header instead of Bearer auth. |
+| `providers/session-cookie-example` | providers | The code path: a custom `auth` login hook for a vendor that authenticates with a session cookie. |
 | `skills/hello-skill` | skills | The minimal model-invoked skill. |
 | `skills/always-on-stance-skill` | skills | A "stance" skill (`auto-allow-patterns` → `isStanceSkill()` true). |
 | `commands/hello-command` | commands | The minimal `$ARGUMENTS`-expanding command. |
@@ -50,15 +84,23 @@ the code, and it covers more than authentication (transport, quota, model list).
 
 ## Writing your own provider plugin
 
-See [`providers/example-openai-compat/`](providers/example-openai-compat/) for a
-working, no-code template: copy it, point it at your vendor, `/plugin install` it. For
-a vendor that needs its own wire format, a plugin's `entry` (CommonJS) can export a
-custom `{ prepare, parse, refineError? }` transport — that code only runs after
-`/accounts plugin trust <id>` (sha256-pinned to the manifest + entry; any edit revokes
-trust).
+See [`providers/README.md`](providers/README.md) for the full reference: every
+declarative setting (headers, TLS, proxy, model mapping, retries), the per-account
+scheduler (round-robin, sticky sessions, concurrency slots, cooldowns, priority), a
+no-code-vs-code decision tree, and the code (`entry`) hook contract for a vendor the
+declarative settings can't cover — e.g. computed/signed headers, a non-standard wire
+format or auth scheme. It's written to answer "can I customize this as much as a
+dedicated API gateway lets me" directly, including what's deliberately out of scope
+(billing/usage-reselling features) and why.
 
-Full contribution-point reference: `common/src/subscription-login/PLUGINS.md` in the
-`ami-ui` repo.
+Quick start: copy [`providers/example-openai-compat/`](providers/example-openai-compat/),
+point it at your vendor, `/plugin install` it. Need code for computed/signed headers?
+Copy [`providers/signed-headers-example/`](providers/signed-headers-example/). Need
+code because your vendor authenticates with a session cookie instead? Copy
+[`providers/session-cookie-example/`](providers/session-cookie-example/).
+
+Full contribution-point reference (types, every hook): `common/src/subscription-login/PLUGINS.md`
+in the `ami-ui` repo.
 
 ## Testing this catalog
 

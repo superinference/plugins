@@ -1,0 +1,24 @@
+{
+  "name": "signed-headers-example",
+  "version": "1.0.0",
+  "description": "Template: a provider whose vendor needs something declarative config can't express — a per-request computed signature header instead of a Bearer Authorization header. Shows the CODE path for providers (a CommonJS entry), for when settings.headers/settings.tls aren't enough.",
+  "accounts": {
+    "apiVersion": 1,
+    "providers": [
+      {
+        "id": "signed-headers-example",
+        "label": "Example (HMAC-signed headers)",
+        "transport": "openai-chat",
+        "auth": "apikey",
+        "settings": {
+          "baseUrl": "https://api.example.com/v1",
+          "defaultModel": "example-model-1"
+        },
+        "models": [
+          { "id": "example-model-1", "label": "Example Model 1" }
+        ]
+      }
+    ],
+    "entry": "transport.cjs"
+  }
+}
