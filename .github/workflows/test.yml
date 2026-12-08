@@ -9,7 +9,28 @@ on:
   workflow_dispatch:
 
 jobs:
-  install-coverage:
+  # Unit + functional: no `ami` binary needed — pure Node, self-contained (no
+  # import from the ui/core repos this submodule is bundled alongside). Gates
+  # on >=99% line/branch/function coverage of this repo's own code (the
+  # providers/*/transport.cjs files — see scripts/coverage-check.mjs).
+  unit-functional-coverage:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Functional tests (manifest/bundle structure)
+        run: npm run test:functional
+      - name: Coverage gate (>=99% lines/branches/functions)
+        run: npm run test:coverage
+
+  # End to end: install the latest RELEASED `ami` and drive the whole catalog
+  # through it for real (install, introspect, a live turn per bundle kind).
+  e2e:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:

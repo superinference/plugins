@@ -7,3 +7,10 @@
 # Per-project runtime state ami writes when run with this repo as its cwd
 # (e.g. `node test/run.mjs`, or manually testing a bundle against this checkout).
 .ami/
+
+# Marker files the hello-hooks/session-lifecycle-hooks example hooks append to
+# (in this repo's cwd) when their PreToolUse/SessionStart/PostToolUse hooks fire
+# during a test run.
+.hello-hooks-fired
+.session-lifecycle-start-fired
+.session-lifecycle-posttool-fired

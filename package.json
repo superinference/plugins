@@ -4,6 +4,10 @@
   "description": "Example and reusable AMI plugin bundles, organized by contribution point.",
   "scripts": {
     "test": "node test/run.mjs",
-    "test:local": "AMI_BIN=\"node ../cli/dist/superinference.mjs\" node test/run.mjs"
+    "test:local": "AMI_BIN=\"node $(cd ../cli && pwd)/dist/superinference.mjs\" node test/run.mjs",
+    "test:unit": "node --test test/unit",
+    "test:functional": "node --test test/functional",
+    "test:coverage": "node scripts/coverage-check.mjs",
+    "test:all": "npm run test:coverage && npm run test:local"
   }
 }
