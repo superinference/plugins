@@ -1,5 +1,8 @@
 # AMI plugins
 
+[![Test catalog](https://github.com/superinference/plugins/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/superinference/plugins/actions/workflows/test.yml)
+
+
 AMI's official catalog of example and reusable plugin bundles for
 [AMI](https://superinference.org) — shipped as a submodule of the `ami-ui` repo so
 it's available by default (installing any entry is still an explicit, opt-in step;
